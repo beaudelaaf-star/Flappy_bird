@@ -10,7 +10,7 @@ screenwidth = 864
 screenheight = 936
 
 
-screen = pygame.display.set_mode((screenwidth
+screen = pygame.display.set_mode((screenwidth, screenheight))
 pygame.display.set_caption("Flappy Bird")
 
 
@@ -32,7 +32,7 @@ lastpipe = pygame.time.get_ticks()
 #loading images
 bg = pygame.image.load("bg.png")
 ground_img = pygame.image.load("floor.png")
-restart_img = pygame.image.load("RESTART.png"
+restart_img = pygame.image.load("RESTART.png")
 
 
 def draw_text(text, font, text_col,x, y):
@@ -57,9 +57,9 @@ class Button():
         action = False
         pos = pygame.mouse.get_pos()
         if self.rect.collidepoint(pos):
-            if pygame.mouse.get_pressed()[0]=
+            if pygame.mouse.get_pressed()[0]==1:
                 action = True
-        screen.blit(self.image,(self.rect.x,s
+        screen.blit(self.image,(self.rect.x,self.rect.y))
         return action
 
 
@@ -70,7 +70,7 @@ class Bird():
         self.index = 0
         self.counter = 0
         for  i in range(1,3):
-            img = pygame.image.load(f"bird{i}
+            img = pygame.image.load(f"bird{i}.png")
             self.images.append(img)
         self.image = self.images[self.index]
         self.rect = self.image.get_rect()
@@ -84,28 +84,28 @@ class Bird():
             if self.vel > 8:
                 self.vel = 8
                 if self.rect.bottom < 768:
-                    self.rect.y = self.rect.y
+                    self.rect.y = self.rect.y + int (self.vel)
         if gameover == False:
             #jump
-            if pygame.mouse.get_pressed()[0] 
+            if pygame.mouse.get_pressed()[0] == 1 and self.clicked == False:
                 self.clicked = True
                 self.vel = -10
-            if pygame.mouse.get_pressed()[0] 
+            if pygame.mouse.get_pressed()[0] == 0:
                 self.clicked = False
 
 
             flap_cooldown = 5
             self.counter = self.counter +1 
-            if self.counter > self.flap_coold
+            if self.counter > self.flap_cooldown:
                 self.counter = 0
                 self.index = self.index +1
-                if self.index >= len(self.ima
+                if self.index >= len(self.images):
                     self.index = 0
-                self.image = self.images[self
+                self.image = self.images[self.index]
                 # rotate the bird
-            self.image = pygame.transform.rot
+            self.image = pygame.transform.rotate(self.images[self.index],self.vel*-2)
         else:
-            self.image = pygame.transform.rot
+            self.image = pygame.transform.rotate(self.images[self.index],-90)
 
 
 
@@ -113,21 +113,21 @@ class Bird():
 class Pipe(pygame.sprite.Sprite):
     def __init__ (self,x,y,pos):
         pygame.sprite.Sprite.__init__(self)
-        self.image = pygame.image.load("pipe.
+        self.image = pygame.image.load("pipe.png")
         self.rect = self.image.get_rect()
-         #position variable determines if the
-        #position 1 is from the top, -1 is fr
+         #position variable determines if the pipe is coming from the bottom or top
+        #position 1 is from the top, -1 is from the bottom
         if pos  == 1:
-            self.image = pygame.transform.fli
-            self.rect.bottomleft = [x,y-int(p
+            self.image = pygame.transform.flip(self.image,False,True)
+            self.rect.bottomleft = [x,y-int(pipegap/2)]                       
         if pos  == -1:
-            self.rect.topleft = [x,y+int(pipe
+            self.rect.topleft = [x,y+int(pipegap/2)]
 
 
     def update(self):
         self.rect.x -=scroll_speed
         if self.rect.right <0:
-            self.kill()                      
+            self.kill()                                      
 
 
 
@@ -138,7 +138,7 @@ pipe_group = pygame.sprite.Group()
 bird_group = pygame.sprite.Group()
 flappy = Bird(100,int(screenheight/2))
 bird_group.add(flappy)
-button = Button(screenwidth//2-50,screenheigh
+button = Button(screenwidth//2-50,screenheight//2-100,restart_img)
 run = True
 
 
@@ -148,23 +148,23 @@ while True:
     pipe_group.draw(screen)
     bird_group.draw(screen)
     bird_group.update()
-    screen.blit(ground_img,(ground_scroll,768
+    screen.blit(ground_img,(ground_scroll,768))
     if len(pipe_group)>0:
-        if bird_group.sprites()[0].rect.left>
-             and bird_group.sprites()[0].rect
+        if bird_group.sprites()[0].rect.left> pipe_group.sprites()[0].rect.left\
+             and bird_group.sprites()[0].rect.right < pipe_group.sprites()[0].rect.right\
              and passpipe == False:
             passpipe = True
             if passpipe == True:
-                if bird_group.sprites()[0].re
+                if bird_group.sprites()[0].rect.left > pipe_group.sprites()[0].rect.rights:
                     score += 1
                     passpipe = False
-    draw_text(str(score),font,white,int(scree
+    draw_text(str(score),font,white,int(screenwidth/2),20)
 
 
 
 
     #look for collision
-    if pygame.sprite.groupcollide(bird_group,
+    if pygame.sprite.groupcollide(bird_group,pipe_group,False,False) or flappy.rect.top <0:
         gameover = True 
     if flappy.rect.bottom >768:
         gameover = True
@@ -175,15 +175,15 @@ while True:
 
     if flying == True and gameover == False:
         timenow = pygame.time.get_ticks()
-        if timenow - lastpipe > pipefrequency
-            pipeheight = random.randint(-100,
-            bottompipe = Pipe(screenwidth,int
-            toppipe = Pipe(screenwidth,int(sc
+        if timenow - lastpipe > pipefrequency:
+            pipeheight = random.randint(-100,100)
+            bottompipe = Pipe(screenwidth,int(screenheight/2)+pipeheight,-1)
+            toppipe = Pipe(screenwidth,int(screenheight/2)+pipeheight,1)
             pipe_group.add(bottompipe)
             pipe_group.add(toppipe)
             lastpipe = timenow 
         pipe_group.update()
-        ground_scroll = ground_scroll - scrol
+        ground_scroll = ground_scroll - scroll_speed
         if abs(ground_scroll) > 35:
             ground_scroll = 0
     if gameover == True:
@@ -193,10 +193,34 @@ while True:
     for event in pygame.event.get:
         if event.type == pygame.QUIT:
             run = False
-        if event.type == pygame.MOUSEBUTTONDO
+        if event.type == pygame.MOUSEBUTTONDOWN and flying == False and gameover == False:
             flying = True
     pygame.display.update()
 pygame.quit()
+
+
+
+
+
+
+                                
+
+
+    
+
+
+         
+                 
+
+
+
+
+
+
+
+
+
+
 
 
 
